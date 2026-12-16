@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunny Bakery</title>
+<meta name="claude:search" content="Sunny Bakery is a casual merge puzzle game. Drag matching bakery items together to merge them into better treats, fill customer orders, earn coins and level up. It looks like a warm cozy bakery game with sound and effects, similar to other merge-2 mobile games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<style>
+:root{--bg:#fff4e0;--panel:#ffe3b8;--cell:#fffaf0;--line:#e8c48a;--ink:#4a2c12;--sub:#8a5a2b;--accent:#e2572b;--accent-ink:#fff;--sel:#2f9e6e;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241608;--panel:#3a2410;--cell:#2e1d0d;--line:#5a3a1a;--ink:#ffe9c9;--sub:#d9a766;--accent:#ff7a4d;--accent-ink:#2a1000;--sel:#4cd29a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#241608;--panel:#3a2410;--cell:#2e1d0d;--line:#5a3a1a;--ink:#ffe9c9;--sub:#d9a766;--accent:#ff7a4d;--accent-ink:#2a1000;--sel:#4cd29a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#app{width:100%;max-width:480px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{margin:0;font-size:24px}
+.stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:3px 11px;font-weight:700;font-size:14px;white-space:nowrap}
+.chip.bump{animation:bump .3s}
+.lv{height:12px;background:var(--panel);border:2px solid var(--line);border-radius:99px;overflow:hidden}
+.lv i{display:block;height:100%;width:0;background:var(--sel);transition:width .35s}
+.orders{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.order{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,box-shadow .15s}
+.order .em{font-size:34px;display:block}
+.order small{color:var(--sub);font-weight:700}
+.order.ready{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel);animation:bounce .8s infinite}
+.order.hot{transform:scale(1.1);box-shadow:0 0 0 4px var(--sel)}
+.order.new{animation:slide .35s}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:8px;width:min(100%,calc((100dvh - 330px)*5/6));min-width:270px;margin:0 auto;touch-action:none}
+.cell{aspect-ratio:1;background:var(--cell);border:2px solid var(--line);border-radius:12px;font-size:clamp(26px,8.5vw,40px);display:flex;align-items:center;justify-content:center;padding:0;cursor:grab;color:inherit;font-family:inherit;touch-action:none;transition:transform .12s,box-shadow .12s}
+.cell.sel{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel);transform:scale(1.07)}
+.cell.hot{box-shadow:0 0 0 4px var(--sel);transform:scale(1.1)}
+.cell.soft{box-shadow:0 0 0 3px var(--line)}
+.cell.lift{opacity:.3}
+.cell.pop{animation:pop .3s}
+.cell.drop{animation:drop .35s}
+.cell.max{background:linear-gradient(135deg,var(--cell),#ffd86b)}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;font-size:46px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
+.fx{position:fixed;left:0;top:0;pointer-events:none;z-index:60;font-weight:800;font-size:18px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:inherit;font-weight:800;font-size:16px;border-radius:14px;padding:12px 8px;background:var(--panel);color:var(--ink);border:2px solid var(--line);cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.96)}
+.btn.main{grid-column:1/-1;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:19px}
+.btn:focus-visible,.cell:focus-visible,.order:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.hint{margin:0;color:var(--sub);font-size:13px;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:70}
+#toast.on{opacity:1}
+#ad{position:fixed;inset:0;background:rgba(0,0,0,.88);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;z-index:80}
+#ad.on{display:flex}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes drop{0%{transform:translateY(-40px) scale(.5);opacity:0}70%{transform:translateY(4px)}100%{transform:none;opacity:1}}
+@keyframes bump{50%{transform:scale(1.25)}}
+@keyframes bounce{50%{transform:translateY(-4px)}}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (orientation:landscape) and (min-width:760px){
+ #app{max-width:900px;display:grid;grid-template-columns:1fr 1fr;align-items:start}
+ .top,.lv{grid-column:1/-1}
+ .board{grid-column:1;grid-row:3/6;width:min(100%,calc((100dvh - 150px)*5/6))}
+ .orders,.btns,.hint{grid-column:2}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><h1>Sunny Bakery</h1>
+    <div class="stats"><span class="chip" id="lvl"></span><span class="chip" id="en"></span><span class="chip" id="co"></span><button class="chip" id="mute" aria-label="Sound on or off">🔊</button></div></div>
+  <div class="lv" aria-hidden="true"><i id="bar"></i></div>
+  <div class="orders" id="orders"></div>
+  <div class="board" id="board"></div>
+  <div class="btns">
+    <button class="btn main" id="spawn">Bake ingredient (1 ⚡)</button>
+    <button class="btn" id="adbtn">Watch ad: +5 ⚡</button>
+    <button class="btn" id="buy">Buy +5 ⚡ (20 🪙)</button>
+  </div>
+  <p class="hint">Drag items together to merge. Drop a treat on an order to serve it.</p>
+</div>
+<div id="toast"></div>
+<div id="ad"><b style="font-size:22px">Demo ad</b><span>A real ad plays here once an ad SDK is connected.</span><span id="adt"></span></div>
+<script>
+var T=['','🌾','🥣','🥖','🥐','🥧','🎂'],KEY='sunnybakery2',MAXT=6;
+var S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.b||S.b.length!==30)S={b:Array(30).fill(0),e:20,c:0,d:0,o:[],m:0};
+var sel=null,tick=0,started=false,adOn=false,AC=null,cells=[],orderEls=[];
+function lvl(){return 1+Math.floor(S.d/5)}
+function newOrder(){var m=Math.min(MAXT,2+Math.floor(S.d/4));var t=2+Math.floor(Math.random()*(m-1));return{t:t,r:t*10}}
+while(S.o.length<3)S.o.push(newOrder());
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* sdk */
+var CG=null;
+try{if(window.CrazyGames&&window.CrazyGames.SDK){CG=window.CrazyGames.SDK;Promise.resolve(CG.init()).catch(function(){})}}catch(e){}
+function gstart(){if(started)return;started=true;try{CG&&CG.game.gameplayStart()}catch(e){}}
+/* sound */
+function beep(f,d,type,v,delay){if(S.m||adOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+var sMerge=function(t){beep(330+t*70,.18,'triangle');beep(520+t*90,.22,'triangle',.1,.08);buzz(15)};
+/* ui helpers */
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='on';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=''},1500)}
+function fx(x,y,txt,dx,dy,dur,size){var e=document.createElement('span');e.className='fx';e.textContent=txt;if(size)e.style.fontSize=size+'px';document.body.appendChild(e);
+ var a=e.animate([{transform:'translate('+x+'px,'+y+'px) scale(.6)',opacity:1},{transform:'translate('+(x+dx)+'px,'+(y+dy)+'px) scale(1.2)',opacity:0}],{duration:dur,easing:'ease-out'});a.onfinish=function(){e.remove()}}
+function burst(el,icon){var r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+ for(var i=0;i<8;i++){var a=i/8*6.28;fx(x,y,icon||'✨',Math.cos(a)*50,Math.sin(a)*50,550)}}
+function floatText(el,txt){var r=el.getBoundingClientRect();fx(r.left+r.width/2-14,r.top,txt,0,-50,900,20)}
+function bump(id){var e=document.getElementById(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
+function anim(el,c){el.classList.remove('pop','drop');void el.offsetWidth;el.classList.add(c)}
+/* build */
+var B=document.getElementById('board'),O=document.getElementById('orders');
+for(var i=0;i<30;i++){(function(i){var b=document.createElement('button');b.className='cell';b.dataset.i=i;b.onpointerdown=function(ev){down(ev,i)};B.appendChild(b);cells.push(b)})(i)}
+function render(){
+ S.b.forEach(function(v,i){var c=cells[i];c.textContent=T[v];c.className=c.className.replace(/ ?(sel|hot|soft|max|lift)/g,'');if(sel===i)c.classList.add('sel');if(v===MAXT)c.classList.add('max');c.setAttribute('aria-label',v?'Item level '+v:'Empty cell')});
+ O.innerHTML='';
+ S.o.forEach(function(o,i){var b=document.createElement('button');b.dataset.o=i;var ready=S.b.indexOf(o.t)>-1;b.className='order'+(sel!==null&&S.b[sel]===o.t?' ready':'')+(o.fresh?' new':'');o.fresh=0;b.innerHTML='<span class="em">'+T[o.t]+'</span><small>+'+o.r+' 🪙</small>';b.onclick=function(){if(sel===null){toast('Pick up a '+T[o.t]+' first');return}deliver(sel,i)};O.appendChild(b)});
+ var l=document.getElementById('lvl');l.textContent='Lv '+lvl();
+ document.getElementById('en').textContent='⚡ '+S.e+(S.e<20?' · '+(15-tick)+'s':'');
+ document.getElementById('co').textContent='🪙 '+S.c;
+ document.getElementById('bar').style.width=(S.d%5)*20+'%';
+ document.getElementById('mute').textContent=S.m?'🔇':'🔊';
+ save();
+}
+/* actions */
+function merge(from,to){var t=S.b[to]+1;S.b[to]=t;S.b[from]=0;sel=null;render();anim(cells[to],'pop');burst(cells[to],t===MAXT?'⭐':'✨');sMerge(t);if(t===MAXT)toast('Top treat! Serve it to an order')}
+function move(from,to){S.b[to]=S.b[from];S.b[from]=0;sel=null;render();anim(cells[to],'pop');beep(260,.08,'sine',.08)}
+function swap(a,b){var t=S.b[a];S.b[a]=S.b[b];S.b[b]=t;sel=null;render();beep(240,.08,'sine',.07)}
+function place(from,to){var b=S.b;if(from===to){sel=null;render();return}
+ if(b[from]===b[to]&&b[to]<MAXT)merge(from,to);else if(!b[to])move(from,to);else swap(from,to)}
+function deliver(from,oi){var o=S.o[oi];
+ if(S.b[from]!==o.t){toast('This order needs '+T[o.t]);beep(150,.15,'square',.06);return}
+ var oel=O.children[oi],old=lvl();S.b[from]=0;S.c+=o.r;S.d++;S.o[oi]=newOrder();S.o[oi].fresh=1;sel=null;
+ burst(oel,'🪙');floatText(oel,'+'+o.r);beep(660,.12,'sine');beep(880,.18,'sine',.1,.1);buzz([20,30,20]);render();bump('co');
+ if(lvl()>old){toast('Level '+lvl()+'! 🎉');beep(1040,.3,'triangle',.12,.2);bump('lvl')}}
+/* pointer: tap or drag */
+var drag=null;
+function down(ev,i){gstart();if(!S.b[i]){if(sel!==null){place(sel,i)}return}
+ if(ev.button>0)return;
+ drag={i:i,x:ev.clientX,y:ev.clientY,on:false,g:null,id:ev.pointerId};
+ try{cells[i].setPointerCapture(ev.pointerId)}catch(e){}
+ cells[i].onpointermove=mv;cells[i].onpointerup=up;cells[i].onpointercancel=function(e){up(e,1)}}
+function mv(ev){if(!drag)return;var dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
+ if(!drag.on&&Math.hypot(dx,dy)>8){drag.on=true;sel=null;var g=document.createElement('div');g.className='ghost';g.textContent=T[S.b[drag.i]];document.body.appendChild(g);drag.g=g;cells[drag.i].classList.add('lift');render();cells[drag.i].classList.add('lift')}
+ if(drag.on){drag.g.style.transform='translate('+(ev.clientX-24)+'px,'+(ev.clientY-34)+'px) scale(1.25)';hl(ev.clientX,ev.clientY)}}
+function target(x,y){var e=document.elementFromPoint(x,y);return e&&e.closest?e.closest('[data-i],[data-o]'):null}
+function hl(x,y){var v=S.b[drag.i];cells.forEach(function(c){c.classList.remove('hot','soft')});[].forEach.call(O.children,function(c){c.classList.remove('hot')});
+ var t=target(x,y);if(!t)return;
+ if(t.dataset.i!==undefined){var j=+t.dataset.i;if(j!==drag.i){if(S.b[j]===v&&v<MAXT)t.classList.add('hot');else t.classList.add('soft')}}
+ else if(S.o[+t.dataset.o].t===v)t.classList.add('hot')}
+function up(ev,cancel){var d=drag;if(!d)return;drag=null;var c=cells[d.i];c.onpointermove=c.onpointerup=c.onpointercancel=null;
+ try{c.releasePointerCapture(d.id)}catch(e){}
+ if(d.g)d.g.remove();
+ if(d.on){var t=cancel?null:target(ev.clientX,ev.clientY);
+  if(t&&t.dataset.i!==undefined)place(d.i,+t.dataset.i);
+  else if(t&&t.dataset.o!==undefined){if(S.b[d.i]===S.o[+t.dataset.o].t)deliver(d.i,+t.dataset.o);else{toast('This order needs '+T[S.o[+t.dataset.o].t]);render()}}
+  else render();return}
+ if(cancel)return;
+ if(sel===null){sel=d.i;beep(500,.06,'sine',.06);render()}else place(sel,d.i)}
+/* buttons */
+document.getElementById('spawn').onclick=function(){gstart();
+ if(S.e<1){toast('Out of energy. Watch an ad or wait.');beep(150,.15,'square',.06);return}
+ var em=[];S.b.forEach(function(v,i){if(!v)em.push(i)});
+ if(!em.length){toast('Board is full. Merge or serve items.');return}
+ var i=em[Math.floor(Math.random()*em.length)];S.e--;S.b[i]=Math.random()<.1?2:1;render();anim(cells[i],'drop');beep(420,.1,'sine',.08);buzz(8)};
+document.getElementById('buy').onclick=function(){gstart();
+ if(S.c<20){toast('You need 20 🪙');return}S.c-=20;S.e+=5;toast('+5 ⚡');beep(700,.12,'sine');render();bump('en')};
+document.getElementById('mute').onclick=function(){S.m=S.m?0:1;render()};
+function reward(){S.e+=5;toast('+5 ⚡ reward');beep(760,.2,'triangle');render();bump('en')}
+document.getElementById('adbtn').onclick=function(){gstart();
+ if(CG){try{CG.ad.requestAd('rewarded',{adStarted:function(){adOn=true},adFinished:function(){adOn=false;reward()},adError:function(){adOn=false;toast('No ad available. Try later.')}});return}catch(e){}}
+ var a=document.getElementById('ad'),t=document.getElementById('adt'),n=3;adOn=true;a.className='on';t.textContent='Reward in '+n+'…';
+ var h=setInterval(function(){n--;if(n>0){t.textContent='Reward in '+n+'…';return}clearInterval(h);a.className='';adOn=false;reward()},1000)};
+setInterval(function(){if(S.e>=20){tick=0;return}tick++;if(tick>=15){tick=0;S.e++;bump('en')}render()},1000);
+render();
+</script>
+</body>
+</html>
