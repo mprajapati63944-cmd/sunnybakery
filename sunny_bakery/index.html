@@ -94,6 +94,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var CG=null;
 try{if(window.CrazyGames&&window.CrazyGames.SDK){CG=window.CrazyGames.SDK;Promise.resolve(CG.init()).catch(function(){})}}catch(e){}
 function gstart(){if(started)return;started=true;try{CG&&CG.game.gameplayStart()}catch(e){}}
+document.addEventListener('touchend',function(){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}});
+document.addEventListener('visibilitychange',function(){try{if(!CG||!started)return;if(document.hidden)CG.game.gameplayStop();else CG.game.gameplayStart()}catch(e){}});
 /* sound */
 function beep(f,d,type,v,delay){if(S.m||adOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
